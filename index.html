@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <title>Bolão Mundial</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    input { width: 40px; margin: 3px; }
+    .card { border: 1px solid #ccc; padding: 10px; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+<h1>⚽ Bolão Mundial</h1>
+<div class="card" id="resultados"></div>
+<div class="card" id="apostas"></div>
+<div class="card" id="ranking"></div>
+<script>
+const jogadores = Array.from({ length: 20 }, (_, i) => `Jogador ${i + 1}`);
+
+const jogos = Array.from({ length: 20 }, (_, i) => ({
+  id: i + 1,
+  equipaA: `Equipa ${i + 1}A`,
+  equipaB: `Equipa ${i + 1}B`,
+  resA: "",
+  resB: ""
+}));
+
+const apostas = {};
+function calcularPontos(jogo, aposta) {
+  if (jogo.resA === "" || jogo.resB === "" || !aposta) return 0;
+  if (jogo.resA == aposta.a && jogo.resB == aposta.b) return 6;
+  const res = Math.sign(jogo.resA - jogo.resB);
+  const palpite = Math.sign(aposta.a - aposta.b);
+  return res === palpite ? 3 : 0;
+}
+function renderResultados() {
+  const div = document.getElementById("resultados");
+  div.innerHTML = "<h2>Resultados</h2>";
+  jogos.forEach(j => {
+    const row = document.createElement("div");
+    row.innerHTML = `
+      ${j.equipaA}
+      <input type="number" onchange="updateResultado(${j.id}, 'A', this.value)">
+      vs
+      <input type="number" onchange="updateResultado(${j.id}, 'B', this.value)">
+      ${j.equipaB}
+    `;
+    div.appendChild(row);
+  });
+}
+function updateResultado(id, lado, valor) {
+  const jogo = jogos.find(j => j.id === id);
+  jogo[`res${lado}`] = Number(valor);
+  renderRanking();
+}
+function renderApostas() {
+  const div = document.getElementById("apostas");
+  div.innerHTML = "<h2>Apostas</h2>";
+  jogadores.slice(0,3).forEach(jogador => {
+    const bloco = document.createElement("div");
+    bloco.innerHTML = `<h3>${jogador}</h3>`;
+
+
+    jogos.slice(0,5).forEach(j => {
+      const row = document.createElement("div");
+      row.innerHTML = `
+        <input type="number" onchange="updateAposta('${jogador}', ${j.id}, 'a', this.value)"> -
+        <input type="number" onchange="updateAposta('${jogador}', ${j.id}, 'b', this.value)">
+        ${j.equipaA} vs ${j.equipaB}
+      `;
+      bloco.appendChild(row);
+    });
+
+
+    div.appendChild(bloco);
+  });
+}
+
+function updateAposta(jogador, jogoId, campo, valor) {
+  if (!apostas[jogador]) apostas[jogador] = {};
+  if (!apostas[jogador][jogoId]) apostas[jogador][jogoId] = {};
+
+  apostas[jogador][jogoId][campo] = Number(valor);
+  renderRanking();
+}
+
+function renderRanking() {
+  const div = document.getElementById("ranking");
+  div.innerHTML = "<h2>Ranking</h2>";
+
+  const ranking = jogadores.map(j => {
+    let total = 0;
+    jogos.forEach(jogo => {
+      total += calcularPontos(jogo, apostas[j]?.[jogo.id]);
+    });
+    return { nome: j, total };
+  }).sort((a,b) => b.total - a.total);
+
+  ranking.forEach((r,i) => {
+    const row = document.createElement("div");
+    row.innerText = `${i+1}. ${r.nome} - ${r.total} pts`;
+    div.appendChild(row);
+  });
+}
+
+renderResultados();
+renderApostas();
+renderRanking();
+</script>
+
+</body>
+</html>
